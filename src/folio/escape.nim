@@ -1,11 +1,13 @@
 ## folio/escape — the five dynamic contexts and their filters.
 ##
-## Every `{{ }}` in a template is compiled to exactly one of these functions.
-## The context is decided by the parser, never at runtime: a value in `href`
-## is filtered by escapeUrl forever, not "when it looks dangerous".
+## The constructor chooses the context (`text`/`url`/`css`/`jsonScript` in
+## doc.nim, the attribute vocabulary in attrs.nim), never at runtime: a value
+## built for a URL attribute is filtered by escapeUrl forever, not "when it
+## looks dangerous".
 ##
 ## The author's own markup is never passed through here. Literal text is
-## emitted as written; only values that come from the program are escaped.
+## emitted as written (`raw`); only values that come from the program are
+## escaped.
 
 import std/strutils
 

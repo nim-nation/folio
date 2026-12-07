@@ -1,21 +1,25 @@
 # folio — sitio de ejemplo
 
-Un sitio de tres páginas, dos layouts y tres componentes. El servidor y el
-generador comparten la misma lista de hojas (`site.nim`).
+Un sitio de tres páginas, dos layouts y tres componentes, en **un solo
+archivo** (`site.nim`): todo lo compartido va antes del `when`, y el `when`
+sólo elige el terminal.
 
 Desde la raíz del paquete (`folio/`):
 
 ```sh
-# generar dist/
-nimony c -r -p:src examples/site/build.nim
+# generar dist/ (no necesita -p:../loam/src: no importa stratus)
+nimony c -r -d:folioStatic -p:src examples/site/site.nim
 
-# servir
+# servir en :8080
 cp examples/site/.env.example examples/site/.env   # PORT=8080
-nimony c -o:bin/site -p:src -p:../loam/src examples/site/main.nim
-./bin/site
+nimony c -r -p:src -p:../loam/src examples/site/site.nim
 ```
 
-Rutas: `/`, `/precios`, `/nosotros`.
+Rutas: `/`, `/precios`, `/nosotros`, más el asset hasheado bajo `/assets/`.
 
-`site.nim` es el contrato: los tipos, las declaraciones `view`, los datos y
-`site(css)`. `main.nim` sólo monta las rutas; `build.nim` sólo escribe.
+`site.nim` es el contrato: tipos, vistas, datos de demo y `site()` (el valor
+`Site`). Con `-d:folioStatic` llama a `writeSite(site())`; sin el define
+importa stratus/loam y sirve `siteRouter(site())`. Nota: importa sólo
+`stratus` de `stratus/http` (`from stratus/http import stratus`) para que
+`text`/`empty` de Response no colisionen con los de folio en las vistas —
+ver `docs/adapters.md`.

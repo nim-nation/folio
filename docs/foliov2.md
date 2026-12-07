@@ -1,5 +1,15 @@
 # folio v2 — typed Nim views (ELM), `Site` as a value, first-class stratus
 
+> **Estado (2026-12-07): implementado en v0.2** (verificable con `./ci/check.sh`).
+> Este documento es el spec histórico; donde el código difiere, manda el código
+> y estas desviaciones verificadas contra Nimony 0.6.5/stratus reales:
+> overload `cls(string)` además del de `openArray` (§3.1.3 vs §3.2); el shell
+> usa `src(entry)`, no `href(entry)` (un `<script>` no tiene `href`);
+> `siteFaults` no va horneado en `siteRouter` (el fallback raíz del `App` gana
+> el empate de prefijo — ver `docs/adapters.md`); el ejemplo importa sólo
+> `stratus` de `stratus/http` porque `text`/`empty` de folio colisionan con
+> los de Response (ver `AGENTS.md`). La API final: `README.md` y `docs/views.md`.
+
 **Audience:** an agent with no prior context, implementing this from scratch.
 **Repo:** `/Users/sebastian.rodriguez/Development/projects/nimony/folio` (all paths below are relative to it).
 **Language/toolchain:** Nimony 0.6.5 (the future Nim). Compiler binary `nimony`. It was NOT on `PATH` in the

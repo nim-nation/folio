@@ -1,88 +1,215 @@
-## The site: one type per layer, one declaration per view, one list of pages.
-## `main` and `build` both import this module; neither owns the content.
+## The site: one file, two modes.
+##
+##   nimony c -r -d:folioStatic -p:src examples/site/site.nim                   # -> dist/
+##   nimony c -r -p:src -p:../loam/src examples/site/site.nim                 # -> :8080
+##
+## Everything above the `when` is shared: types, views, data, assets, Site.
+## The `when` only picks the terminal.
+##
+## Only `stratus` is from-imported: importing all of `stratus/http` would
+## bring in its `text`/`empty` (Response helpers), which collide with
+## folio's `text`/`empty` (Doc values) in every view in this module.
+## See docs/adapters.md.
 
+import std/[syncio, result, assertions]
 import folio
-import folio/build
+import folio/assets
+import folio/site
 
 type
-  # components: plain values, passed by tag
+  NavLink* = object
+    path*: string
+    label*: string
+
   Nav* = object
     current*: string
-    css*: string
+    links*: seq[NavLink]
 
   Feature* = object
-    title*: string
-    body*: string
+    title*, body*: string
 
   Price* = object
     name*, amount*, note*: string
     featured*: bool
 
-  # layouts: inheritable skeletons
-  Base* = ref object of RootObj
-    title*: string
-    description*: string
-    css*: string
+  Chrome* = object          ## what a layout needs; every page embeds one
+    title*, description*, css*: string
     year*: int
-
-  Marketing* = ref object of Base
     nav*: Nav
 
-  # pages: each adds only what it owns
-  Home* = ref object of Marketing
+  Home* = object
+    chrome*: Chrome
     features*: seq[Feature]
 
-  Pricing* = ref object of Marketing
+  Pricing* = object
+    chrome*: Chrome
     prices*: seq[Price]
     note*: string
 
-  About* = ref object of Marketing
+  About* = object
+    chrome*: Chrome
     body*: string
 
-# declaration order matters: each view calls the previous ones
-view nav(Nav, "examples/site/components/nav.html")
-view feature(Feature, "examples/site/components/feature.html")
-view price(Price, "examples/site/components/price.html")
-view base(Base, "examples/site/layouts/base.html")
-view marketing(Marketing, "examples/site/layouts/marketing.html")
-view home(Home, "examples/site/pages/home.html")
-view pricing(Pricing, "examples/site/pages/pricing.html")
-view about(About, "examples/site/pages/about.html")
+# ------------------------------------------------------------- loop helper --
+# The generic loop ritual, preferred over a named loop per type
+# (docs/views.md, "Versión genérica").
 
-# ---------------------------------------------------------------- content --
-# Demo data lives here, next to its page. In production this is siphon or a
-# TOML file; folio never reads data on its own.
+proc docsOf*[T](items: openArray[T]; f: proc (v: T): Doc): seq[Doc] =
+  var kids: seq[Doc] = @[]
+  for it in items:
+    kids.add(f(it))
+  result = kids
+
+# ------------------------------------------------------------- components --
+
+proc anchor*(l: NavLink): Doc =
+  el("a", [href(l.path)], text(l.label))
+
+proc nav*(v: Nav): Doc =
+  el("nav", [cls("nav"), data("current", v.current)], docsOf(v.links, anchor))
+
+proc feature*(v: Feature): Doc =
+  el("article", [cls("feature")],
+     el("h3", [], text(v.title)),
+     el("p", [], text(v.body)))
+
+proc price*(v: Price): Doc =
+  let kind = if v.featured: "price price--featured" else: "price"
+  el("article", [cls(kind)],
+     el("h2", [], text(v.name)),
+     el("p", [cls("amount")], text(v.amount)),
+     el("p", [cls("note")], text(v.note)))
+
+# ----------------------------------------------------------------- layouts --
+
+proc base*(c: Chrome; content: Doc = empty): Doc =
+  ## The skeleton.
+  let main =
+    if content.isEmpty:
+      el("main", [cls("empty")],
+         el("p", [], text("Esta página todavía no tiene contenido.")))
+    else:
+      content
+  doc(
+    raw("<!doctype html>"),
+    el("html", [attr("lang", "es")],
+       el("head", [],
+          el("meta", [attr("charset", "utf-8")]),
+          el("meta", [attr("name", "viewport"),
+                      attr("content", "width=device-width, initial-scale=1")]),
+          el("title", [], text(c.title)),
+          el("meta", [attr("name", "description"),
+                      attr("content", c.description)]),
+          el("link", [attr("rel", "stylesheet"), href(c.css)])),
+       el("body", [],
+          main,
+          el("footer", [], text("© " & $c.year & " Acme S.A.")))))
+
+proc marketing*(c: Chrome; hero: Doc = empty; body: Doc = empty): Doc =
+  ## Extending a layout is a call. Two slots with defaults, as templates had.
+  let h =
+    if hero.isEmpty: el("header", [cls("hero")], el("h1", [], text(c.title)))
+    else: hero
+  let b =
+    if body.isEmpty: el("p", [], text(c.description))
+    else: body
+  base(c, content = doc(nav(c.nav), h, el("main", [], b)))
+
+# ------------------------------------------------------------------ pages --
+
+proc home*(v: Home): Doc =
+  marketing(v.chrome,
+    hero = el("header", [cls("hero")],
+              el("h1", [], text(v.chrome.title)),
+              el("p", [], text(v.chrome.description)),
+              el("a", [cls("cta"), href("/precios")], text("Ver precios"))),
+    body = el("section", [cls("features")], docsOf(v.features, feature)))
+
+proc pricing*(v: Pricing): Doc =
+  marketing(v.chrome,
+    hero = el("header", [cls("hero")],
+              el("h1", [], text("Precios")),
+              el("p", [], text("Sin sorpresas."))),
+    body = doc(el("section", [cls("prices")], docsOf(v.prices, price)),
+               el("p", [cls("note")], text(v.note))))
+
+proc about*(v: About): Doc =
+  marketing(v.chrome,
+    hero = el("header", [cls("hero")], el("h1", [], text("Nosotros"))),
+    body = el("p", [], text(v.body)))
+
+# ------------------------------------------------------------------- data --
+
+proc siteLinks*(): seq[NavLink] =
+  ## Every route, once. Each page's data embeds it in its `Nav`;
+  ## `Sheet.path` in `site()` below is written separately because each
+  ## route carries a different view, not just a different path.
+  @[NavLink(path: "/", label: "Inicio"),
+    NavLink(path: "/precios", label: "Precios"),
+    NavLink(path: "/nosotros", label: "Nosotros")]
 
 proc homeData*(css: string): Home =
-  Home(title: "Hojas que se sirven rápido",
-       description: "Landing pages compiladas, sin runtime.",
-       css: css, year: 2026,
-       nav: Nav(current: "home", css: css),
+  Home(chrome: Chrome(title: "Hojas que se sirven rápido",
+                      description: "Landing pages compiladas, sin runtime.",
+                      css: css, year: 2026, nav: Nav(current: "home", links: siteLinks())),
        features: @[
          Feature(title: "Compilado", body: "El HTML se chequea contra el tipo."),
          Feature(title: "Estático", body: "writeSite escribe dist/ y listo.")])
 
 proc pricingData*(css: string): Pricing =
-  Pricing(title: "Precios", description: "Tres planes, sin letra chica.",
-          css: css, year: 2026,
-          nav: Nav(current: "precios", css: css),
+  Pricing(chrome: Chrome(title: "Precios", description: "Tres planes, sin letra chica.",
+                         css: css, year: 2026, nav: Nav(current: "precios", links: siteLinks())),
           prices: @[
             Price(name: "Solo", amount: "$0", note: "Una landing", featured: false),
             Price(name: "Pro", amount: "$12", note: "Todo el sitio", featured: true)],
           note: "Los precios no incluyen impuestos.")
 
 proc aboutData*(css: string): About =
-  About(title: "Nosotros", description: "Gente y hojas.",
-        css: css, year: 2026,
-        nav: Nav(current: "nosotros", css: css),
+  About(chrome: Chrome(title: "Nosotros", description: "Gente y hojas.",
+                       css: css, year: 2026, nav: Nav(current: "nosotros", links: siteLinks())),
         body: "Somos un estudio chico.")
 
-# ------------------------------------------------------------- the pages --
+# ------------------------------------------------------------------- site --
 
-proc site*(css: string): seq[Sheet] =
-  ## One list. `main` mounts it; `build` writes it. The file name of each
-  ## sheet is inferred from its route.
-  result = @[
-    Sheet(path: "/", doc: staticView(home, homeData(css))),
-    Sheet(path: "/precios", doc: staticView(pricing, pricingData(css))),
-    Sheet(path: "/nosotros", doc: staticView(about, aboutData(css)))]
+proc site*(): Site =
+  ## One value: routes + assets + out dir. Both modes consume it, so
+  ## "examples/site/assets", "site.css" and "dist" are written exactly once.
+  let assets = case assetsOf("examples/site/assets", @["site.css"])
+    of Ok(a): a
+    of Err(e): raiseAssert("assets: " & $e)
+  let css = assets.url("site.css")
+  result = newSite(
+    sheets = @[Sheet(path: "/", doc: home(homeData(css))),
+               Sheet(path: "/precios", doc: pricing(pricingData(css))),
+               Sheet(path: "/nosotros", doc: about(aboutData(css)))],
+    assets = assets,
+    outDir = "dist")
+
+# ------------------------------------------------------------------ modes --
+
+when defined(folioStatic):
+  import folio/build
+  let report = writeSite(site())
+  case report
+  of Ok(r): echo "wrote ", r.files.len, " files, ", r.bytes, " bytes"
+  of Err(e): echo "build: ", $e
+else:
+  import std/logging
+  import vessel
+  from stratus/http import stratus
+  import stratus/serve
+  import folio/stratus
+  import loam/boot
+
+  let env = loadOrExit(@["examples/site/.env"])
+  let port = env.getPort("PORT", 8080'u16).valueOrExit()
+  let app = stratus(newGraph()).mount(siteRouter(site()))
+
+  proc serve() {.passive, raises.} =
+    info("folio site on ", port)
+    run(app, defaultConfig(port))
+
+  try:
+    serve()
+  except:
+    echo "server failed"

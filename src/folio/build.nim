@@ -1,19 +1,15 @@
 ## folio/build — write the same Docs the server would answer.
 ##
-## A Sheet is a route and a page: `Sheet(path: "/precios", doc: ...)`. The
-## file name is inferred from the route (`precios/index.html`), so a site
-## declares its pages once and both the router and the writer use it.
+## A `Site` is routes + assets + outDir; `writeSite` writes all of it under
+## `outDir` (route -> file via `sheetFile`). Asset bytes are `Asset.content`:
+## the same bytes that were hashed, never re-read from disk.
 
-import std/[syncio, strutils, result]
+import std/[syncio, result]
 import std/dirs, std/paths
 import ./doc
-import ./assets
+import ./site
 
 type
-  Sheet* = object
-    path*: string   ## the route: "/", "/precios"
-    doc*: Doc
-
   BuildError* = object
     path*: string
     detail*: string
@@ -53,33 +49,32 @@ proc ensureDir(dir: string) =
     except:
       discard
 
-proc writeSite*(outDir: string; sheets: seq[Sheet];
-                assets = Assets(items: @[], prefix: "/assets/")):
-                Result[BuildReport, BuildError] =
-  ## Writes every sheet and every declared asset under `outDir`.
+proc writeSite*(s: Site): Result[BuildReport, BuildError] =
+  ## Writes every sheet and every declared asset under `s.outDir`.
   var report = BuildReport(files: @[], bytes: 0)
 
   try:
-    createDir(path(outDir))
+    createDir(path(s.outDir))
   except:
-    return err(BuildError(path: outDir, detail: "cannot create output directory"))
+    return err(BuildError(path: s.outDir,
+                          detail: "cannot create output directory"))
 
-  for a in assets.items:
-    let target = outDir & assets.prefix & a.target
-    ensureDir(outDir & assets.prefix)
-    var content = ""
+  let items = s.assets.items
+  for a in items:
+    let target = s.outDir & s.assets.prefix & a.target
+    ensureDir(s.outDir & s.assets.prefix)
     try:
-      content = readFile(a.source)
-      writeFile(target, content)
+      writeFile(target, a.content)
     except:
-      return err(BuildError(path: a.source, detail: "cannot copy asset"))
+      return err(BuildError(path: a.target, detail: "cannot write asset"))
     report.files.add target
-    report.bytes += content.len
+    report.bytes += a.content.len
 
-  for s in sheets:
-    let file = outDir & "/" & sheetFile(s.path)
+  let sheets = s.sheets
+  for sh in sheets:
+    let file = s.outDir & "/" & sheetFile(sh.path)
     ensureDir(parentDir(file))
-    let html = render(s.doc)
+    let html = render(sh.doc)
     try:
       writeFile(file, html)
     except:

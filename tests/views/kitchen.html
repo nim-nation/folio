@@ -1,8 +1,0 @@
-{% let n = v.features.len %}
-<div class="count{% if n > 0 %} full{% end if %}">
-{% if n > 0 %}
-<ul>{% for f in v.features %}<li>{{ f.title }}</li>{% end for %}</ul>
-{% else %}
-<p>vacio</p>
-{% end if %}
-</div>

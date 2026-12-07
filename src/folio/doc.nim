@@ -37,8 +37,8 @@ type
 const empty* = Doc(kind: dkEmpty)
 
 proc raw*(s: string): Doc =
-  ## Markup that is already what it should be. Author text goes through the
-  ## parser, not here; this is the explicit escape hatch for trusted values.
+  ## Markup that is already what it should be. This is the explicit escape
+  ## hatch for trusted values (the doctype, verbatim author markup).
   Doc(kind: dkRaw, text: s)
 
 proc text*(s: string): Doc =
@@ -57,13 +57,24 @@ proc jsonScript*(s: string): Doc =
   ## JSON text for <script type="application/json">.
   Doc(kind: dkJson, text: s)
 
-proc el*(tag: string; kids: openArray[Doc]): Doc =
+proc el*(tag: string; attrs: openArray[Attr]; kids: varargs[Doc]): Doc =
+  ## The element. Attributes first (they may be `[]`), children last.
   result = Doc(kind: dkElement, tag: tag)
+  for a in attrs: result.attrs.add a
   for k in kids: result.kids.add k
 
-proc doc*(kids: openArray[Doc]): Doc =
+proc doc*(kids: varargs[Doc]): Doc =
+  ## A fragment: the argument of a layout slot, the body of a page.
   result = Doc(kind: dkFragment)
   for k in kids: result.kids.add k
+
+# The type check lives at the call site: `kids: varargs[Doc]` means a value
+# with no `text` overload does not compile in a view. No generic fallback on
+# purpose. `int` and `int64` are the same type in Nimony: ONE overload.
+proc text*(x: int): Doc = text($x)
+proc text*(x: float): Doc = text($x)
+proc text*(x: bool): Doc = text($x)
+proc text*(x: char): Doc = text($x)
 
 proc attr*(name, value: string): Attr =
   ## An attribute whose value is data: escaped as text.
@@ -81,86 +92,10 @@ proc attrRaw*(name, value: string): Attr =
   Attr(name: name, value: raw(value), bare: false)
 
 proc withAttrs*(d: Doc; attrs: openArray[Attr]): Doc =
-  ## Element attributes, as a value. The builder API is `b.attr`.
+  ## Element attributes, as a value: add attributes to a Doc you did not
+  ## build (or built once and reuse with different attributes).
   result = d
   for a in attrs: result.attrs.add a
-
-# ---------------------------------------------------------------- builder --
-
-type
-  Builder* = object
-    ## Imperative assembly: the shape the plugin generates.
-    ## `open` pushes, `close` attaches the finished element to its parent,
-    ## `finish` returns the root fragment.
-    root: Doc
-    stack: seq[Doc]
-    top: Doc
-
-proc newBuilder*(): Builder =
-  result = Builder(root: Doc(kind: dkFragment), stack: @[],
-                   top: Doc(kind: dkFragment))
-
-proc open*(b: var Builder; tag: string) =
-  b.stack.add b.top
-  b.top = Doc(kind: dkElement, tag: tag)
-
-proc close*(b: var Builder) =
-  let finished = b.top
-  b.top = b.stack[b.stack.len - 1]
-  b.stack.setLen(b.stack.len - 1)
-  b.top.kids.add finished
-
-proc attr*(b: var Builder; name: string; value: Doc) =
-  b.top.attrs.add Attr(name: name, value: value, bare: false)
-
-proc attr*(b: var Builder; name, value: string) =
-  b.top.attrs.add Attr(name: name, value: text(value), bare: false)
-
-proc bareAttr*(b: var Builder; name: string) =
-  b.top.attrs.add Attr(name: name, value: empty, bare: true)
-
-proc text*(b: var Builder; s: string) =
-  b.top.kids.add Doc(kind: dkText, text: s)
-
-proc url*(b: var Builder; s: string) =
-  b.top.kids.add Doc(kind: dkUrl, text: s)
-
-proc css*(b: var Builder; s: string) =
-  b.top.kids.add Doc(kind: dkCss, text: s)
-
-proc jsonScript*(b: var Builder; s: string) =
-  b.top.kids.add Doc(kind: dkJson, text: s)
-
-proc raw*(b: var Builder; s: string) =
-  b.top.kids.add Doc(kind: dkRaw, text: s)
-
-proc doc*(b: var Builder; d: Doc) =
-  b.top.kids.add d
-
-proc finish*(b: var Builder): Doc =
-  result = b.top
-
-# --------------------------------------------------------------- emit API --
-## The plugin compiles each `{{ }}` to one of these, chosen by its context.
-## Overloads are the type check: a `User` has no `emitText`, so it does not
-## compile in a template. There is no generic fallback on purpose.
-
-proc emitText*(b: var Builder; s: string) = b.text(s)
-proc emitText*(b: var Builder; d: Doc) = b.doc(d)
-proc emitText*(b: var Builder; x: int) = b.text($x)
-proc emitText*(b: var Builder; x: float) = b.text($x)
-proc emitText*(b: var Builder; x: bool) = b.text($x)
-proc emitText*(b: var Builder; x: char) = b.text($x)
-
-proc emitUrl*(b: var Builder; s: string) = b.url(s)
-proc emitCss*(b: var Builder; s: string) = b.css(s)
-proc emitJson*(b: var Builder; s: string) = b.jsonScript(s)
-
-proc part*(s: string): string = s
-proc part*(x: int): string = $x
-proc part*(x: float): string = $x
-proc part*(x: bool): string = $x
-proc part*(x: char): string = $x
 
 # ----------------------------------------------------------------- render --
 

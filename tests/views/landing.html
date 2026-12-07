@@ -1,9 +1,0 @@
-{% extends base %}
-{% block content %}
-<h1>{{ v.title }}</h1>
-<ul>
-{% for f in v.features %}
-<li><Feature title="{{ f.title }}" body="{{ f.body }}" /></li>
-{% end for %}
-</ul>
-{% end block %}

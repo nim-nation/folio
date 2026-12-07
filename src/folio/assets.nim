@@ -16,6 +16,7 @@ type
     name*: string     ## the logical name: "site.css"
     source*: string   ## where it was read from
     target*: string   ## the hashed file name: "site-3f9a1c2b.css"
+    content*: string  ## the bytes that were hashed: serve these, write these
 
   Assets* = object
     items*: seq[Asset]
@@ -49,7 +50,7 @@ proc assetsOf*(dir: string; names: openArray[string];
     let digest = toHex(sha256(content))
     let hash = digest[0 .. 7]
     a.items.add Asset(name: name, source: source,
-                      target: base & "-" & hash & ext)
+                      target: base & "-" & hash & ext, content: content)
   result = ok(a)
 
 proc url*(a: Assets; name: string): string =
