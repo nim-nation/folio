@@ -1,0 +1,15 @@
+{% extends marketing %}
+
+{% block hero %}
+  <header class="hero"><h1>Precios</h1><p>Sin sorpresas.</p></header>
+{% end block %}
+
+{% block body %}
+  <section class="prices">
+    {% for p in v.prices %}
+      <Price name="{{ p.name }}" amount="{{ p.amount }}"
+             note="{{ p.note }}" featured="{{ p.featured }}" />
+    {% end for %}
+  </section>
+  <p class="note">{{ v.note }}</p>
+{% end block %}

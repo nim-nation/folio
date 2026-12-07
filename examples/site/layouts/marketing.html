@@ -1,0 +1,17 @@
+{# extends takes a symbol, not a path: the compiler checks the subtype. #}
+{% extends base %}
+
+{% block content %}
+  <Nav current="{{ v.nav.current }}" css="{{ v.nav.css }}" />
+
+  {# a new hole this layout offers to its own children #}
+  {% slot hero %}
+    <header class="hero"><h1>{{ v.title }}</h1></header>
+  {% end slot %}
+
+  <main>
+    {% slot body %}
+      <p>{{ v.description }}</p>
+    {% end slot %}
+  </main>
+{% end block %}

@@ -1,0 +1,4 @@
+:root { color: #1a1a1a; background: #faf7f2; }
+.nav { display: flex; gap: 1rem; }
+.hero { padding: 4rem 1rem; }
+.price--featured { border: 1px solid #c9a227; }

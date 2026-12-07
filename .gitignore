@@ -1,0 +1,6 @@
+nimcache/
+nimcache-*/
+dist/
+bin/
+folio_gen_debug.nim
+examples/site/.env
