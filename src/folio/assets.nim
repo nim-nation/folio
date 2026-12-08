@@ -25,6 +25,30 @@ type
 func `$`*(e: AssetError): string =
   result = e.detail & ": " & e.path
 
+# ----------------------------------------------------------- the public URL --
+
+func assetPrefix*(p: string): string =
+  ## The one normal form of a prefix: leading slash, trailing slash, no
+  ## repeated slashes. `""`, "/", "assets" and "/assets" all mean "/assets/",
+  ## so a prefix can never make `url`, `writeSite` and `siteRouter` disagree.
+  result = "/"
+  var prevSlash = true
+  for c in p:
+    if c == '/':
+      if not prevSlash:
+        result.add c
+        prevSlash = true
+    else:
+      result.add c
+      prevSlash = false
+  if not prevSlash:
+    result.add '/'
+
+func assetUrl*(a: Assets; it: Asset): string =
+  ## The one public path of an asset. The writer and the router both consume
+  ## it, so a page cannot link to a path the other terminal disagrees with.
+  result = assetPrefix(a.prefix) & it.target
+
 func splitExt(name: string): (string, string) =
   var dot = -1
   for i, c in name:
@@ -38,7 +62,7 @@ proc assetsOf*(dir: string; names: openArray[string];
                prefix = "/assets/"): Result[Assets, AssetError] =
   ## Reads every declared asset, hashes its content and computes its URL.
   ## A missing file is a value, not a crash.
-  var a = Assets(items: @[], prefix: prefix)
+  var a = Assets(items: @[], prefix: assetPrefix(prefix))
   for name in names:
     let source = dir & "/" & name
     var content = ""
@@ -58,7 +82,7 @@ proc url*(a: Assets; name: string): string =
   ## an unknown name is a programming error and yields an empty URL.
   for it in a.items:
     if it.name == name:
-      return a.prefix & it.target
+      return assetUrl(a, it)
   result = ""
 
 proc count*(a: Assets): int =

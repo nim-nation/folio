@@ -154,8 +154,27 @@ proc `$`*(d: Doc): string =
   result = render(d)
 
 func isEmpty*(d: Doc): bool =
-  ## A Doc with no nodes: the sentinel a slot uses for "not filled".
+  ## The "nobody filled this slot" sentinel: only `dkEmpty`. A fragment of
+  ## empty docs renders nothing but is not `empty`; ask `hasContent` when the
+  ## question is "does this render anything".
   result = d.kind == dkEmpty
+
+func hasContent*(d: Doc): bool =
+  ## Whether the Doc renders anything. A fragment with no kids — or whose kids
+  ## are all empty — has no content; a node is content even when its text is
+  ## "" (the author wrote it).
+  case d.kind
+  of dkEmpty:
+    result = false
+  of dkFragment:
+    result = false
+    var i = 0
+    while i < d.kids.len:
+      if hasContent(d.kids[i]):
+        return true
+      inc i
+  else:
+    result = true
 
 proc `&`*(a, b: Doc): Doc =
   ## Composition. Never string concatenation: two Docs know how to be one.

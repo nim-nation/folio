@@ -182,4 +182,52 @@ case dup
 of Ok(s): check(false, "duplicate sheet path seals")
 of Err(e): check(true, "duplicate sheet path fails seal")
 
+# a prefix without its trailing slash registers the URL the pages link to
+let oddAssets = Assets(
+  items: @[Asset(name: "s.css", source: "tests/assets/site.css",
+                 target: "s-1.css", content: "x")],
+  prefix: "/assets")
+eqStr(oddAssets.url("s.css"), "/assets/s-1.css", "url normalizes the prefix")
+let oddSite = newSite(@[Sheet(path: "/", doc: el("h1", [], doc.text("x")))],
+                      oddAssets, "dist")
+let oddApp = stratus(newGraph()).mount(siteRouter(oddSite))
+let oddSealed = case oddApp.seal()
+  of Ok(s): s
+  of Err(e): raiseAssert("seal failed: " & $e)
+check(hasRoute(oddSealed.manifest, oddAssets.url("s.css")),
+      "router registers the url the page links to")
+
+# "/x" and "/x/" are one route in both terminals: the server must not see
+# two routes where the writer writes one file
+let slashSite = newSite(@[
+  Sheet(path: "/precios/", doc: el("h1", [], doc.text("p")))],
+  Assets(items: @[], prefix: "/assets/"), "dist")
+eqStr(slashSite.sheets[0].path, "/precios", "newSite normalizes the route")
+let slashApp = stratus(newGraph()).mount(siteRouter(slashSite))
+let slashSealed = case slashApp.seal()
+  of Ok(s): s
+  of Err(e): raiseAssert("seal failed: " & $e)
+check(hasRoute(slashSealed.manifest, "/precios"), "normalized route registered")
+check(not hasRoute(slashSealed.manifest, "/precios/"), "no trailing-slash route")
+
+# the canonical route also answers a trailing-slash request (the trie skips
+# empty segments); the manifest just lists the canonical form
+let slashX = drive(slashSealed, "/precios/")
+eqInt(slashX.pending.status, 200, "trailing slash resolves to the route")
+check(slashX.pending.data.contains("<h1>p</h1>"), "trailing slash body")
+
+# a nested asset name is a multi-segment route, like its URL
+let nestedAssets = Assets(
+  items: @[Asset(name: "sub/i.svg", source: "x", target: "sub/i-1.svg",
+                 content: "x")],
+  prefix: "/assets/")
+let nestedSite = newSite(@[Sheet(path: "/", doc: el("h1", [], doc.text("n")))],
+                         nestedAssets, "dist")
+let nestedApp = stratus(newGraph()).mount(siteRouter(nestedSite))
+let nestedSealed = case nestedApp.seal()
+  of Ok(s): s
+  of Err(e): raiseAssert("seal failed: " & $e)
+check(hasRoute(nestedSealed.manifest, "/assets/sub/i-1.svg"),
+      "nested asset is a multi-segment route")
+
 harness.finish()

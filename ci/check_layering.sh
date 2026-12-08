@@ -2,7 +2,7 @@
 # The core must compile without a framework. Two probes are built with
 # depfiles: `folio` (doc + attrs) may reach neither a framework nor an
 # adapter; `folio/site` (the manifest) may reach `folio/assets` but no
-# framework. A reach into stratus or vessel fails.
+# framework. A reach into stratus, vessel, jot or glyph fails.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 nimony=${NIMONY:-nimony}
@@ -28,9 +28,9 @@ if ! "$nimony" c -p:"$root/src" --depfile:"$tmp/dep.nif" "$tmp/probe.nim" >/dev/
   exit 1
 fi
 
-if grep -Eq 'stratus|vessel|siphon|breeze|httpserver|folio/(stratus|build|assets)' "$tmp/dep.nif"; then
+if grep -Eq 'stratus|vessel|siphon|breeze|jot|glyph|httpserver|folio/(stratus|build|assets)' "$tmp/dep.nif"; then
   echo "folio-layering: FAIL (core depends on a framework or an adapter)"
-  grep -Eo '[^"]*(stratus|vessel|siphon|breeze|httpserver)[^"]*' "$tmp/dep.nif" | sort -u
+  grep -Eo '[^"]*(stratus|vessel|siphon|breeze|jot|glyph|httpserver)[^"]*' "$tmp/dep.nif" | sort -u
   exit 1
 fi
 
@@ -39,9 +39,9 @@ if ! "$nimony" c -p:"$root/src" --depfile:"$tmp/dep2.nif" "$tmp/probe2.nim" >/de
   exit 1
 fi
 
-if grep -Eq 'stratus|vessel|siphon|breeze|httpserver' "$tmp/dep2.nif"; then
+if grep -Eq 'stratus|vessel|siphon|breeze|jot|glyph|httpserver' "$tmp/dep2.nif"; then
   echo "folio-layering: FAIL (folio/site depends on a framework)"
-  grep -Eo '[^"]*(stratus|vessel|siphon|breeze|httpserver)[^"]*' "$tmp/dep2.nif" | sort -u
+  grep -Eo '[^"]*(stratus|vessel|siphon|breeze|jot|glyph|httpserver)[^"]*' "$tmp/dep2.nif" | sort -u
   exit 1
 fi
 echo "folio-layering: ok"

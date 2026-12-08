@@ -20,8 +20,10 @@ compilado y un contrato.
 4. **Un layout es un proc con parámetros `Doc`.** Cada página incrusta el
    valor de chrome que el layout necesita (`Chrome`) y pasa los pedazos como
    argumentos `hero = ...`, `body = ...`, `content = ...`. El default de un
-   slot es `empty`; `isEmpty` decide si se usa el default. No hay subtipado
-   de tipos de página ni bloques con nombre: hay argumentos.
+   slot es `empty`; `isEmpty` decide si se usa el default (y `hasContent`
+   responde la otra pregunta: un `doc(seqVacia)` no rinde nada aunque no
+   sea `empty`). No hay subtipado de tipos de página ni bloques con nombre:
+   hay argumentos.
 5. **El escape lo elige el constructor.** `text` escapa HTML, `url` filtra
    esquemas, `css` filtra valores CSS, `jsonScript` escapa para
    `<script type="application/json">`. El vocabulario de `folio/attrs`

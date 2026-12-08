@@ -17,6 +17,14 @@
   `cite`, `poster`, `style`). `attr("href", v)` es un bug:
   `ci/check_attrs.sh` lo rechaza. Un contexto nuevo se agrega en
   `attrs.nim` **y** en `docs/escaping.md`.
+- **El nombre del atributo es markup, no dato.** `data(name, v)` y
+  `aria(name, v)` reciben un nombre literal; se sanitiza a `[a-z0-9_-]`
+  (mayúsculas plegadas) y cualquier otra cosa cae a `data-invalid`/
+  `aria-invalid`. `el(tag, …)` sigue siendo un literal del autor: no se
+  valida.
+- **`isEmpty` no pregunta si rinde algo.** Es el sentinel (`dkEmpty`):
+  "nadie rellenó el slot". `doc(seqVacia)` y `empty & empty` no rinden nada
+  pero no son `empty`; para la pregunta del render está `hasContent`.
 - **Los `for` llevan un `let` intermedio** (`let items = v.features;
   for f in items:`): Nimony no deja iterar una ubicación alcanzada por un
   `ref`, y ahora eso lo escribe la persona, no el generador.
@@ -28,10 +36,21 @@
 - **`Site` es el contrato.** Rutas, assets y `outDir` se declaran una vez en
   `newSite`; `writeSite` y `siteRouter` lo consumen. No dupliques un literal
   entre los dos modos.
+- **Rutas y prefijos tienen una sola forma.** `normalizeRoute` (`/x`, nunca
+  `/x/`) lo aplican `newSite` **y** los dos terminales; `assetPrefix` fuerza
+  `/assets/` y `assetUrl` es el único productor de la ruta pública de un
+  asset, así que `url()`, `writeSite` y `siteRouter` no pueden discrepar.
+  `writeSite` devuelve `BuildError("duplicate output path")` si dos sheets
+  (o dos assets) caen en el mismo archivo — lo que el server ya rechaza en
+  `seal()`.
 - **Assets en runtime.** `assetsOf` lee y hashea al arrancar; `Asset.content`
   es la única fuente de bytes (se sirve y se escribe). No hay invalidación
   de compilación que mantener para assets: editar el CSS se ve en la próxima
   corrida.
+- **`writeSite` poda lo suyo.** Deja `.folio-manifest` en `outDir` y en la
+  corrida siguiente borra los archivos que ya no produce y los directorios
+  que quedaron vacíos (`tryRemoveFinalDir`, nunca recursivo). Un archivo que
+  no escribió no se borra nunca.
 - **Nada de `mount("/", …)`**; `siteRouter` devuelve un grupo y se monta con
   `mount(sub)`.
 - **`text`/`empty` colisionan con `stratus/http`.** Ese módulo exporta

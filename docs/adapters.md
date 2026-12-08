@@ -35,7 +35,21 @@ subgrupo con el prefijo por defecto (`/assets/` normaliza a `/assets`) y un
 GET por asset hasheado. Se monta con `mount(sub)`; nunca `mount("/", …)`.
 
 Las rutas duplicadas no son un problema silencioso: `seal()` las reporta
-como error de arranque.
+como error de arranque, y `writeSite` devuelve `BuildError` con
+`"duplicate output path"` (dos sheets —o dos assets— al mismo archivo).
+
+Las rutas tienen una sola ortografía: `normalizeRoute` quita la barra final
+(`/precios/` → `/precios`) y la aplican `newSite` y los dos terminales, así
+que `seal()` no ve dos rutas donde `writeSite` escribe un solo archivo. Un
+request a `/precios/` igual resuelve (el trie de stratus ignora los
+segmentos vacíos), pero la forma canónica es la que aparece en el manifiesto,
+en `sheetFile` y en los links del ejemplo (`routes()`).
+
+`s.assets.prefix` también se normaliza (`assetPrefix`): `/assets`,
+`assets`, `/assets/` y `//assets//` son `/assets/`, y `assetUrl` es el
+único lugar que arma la ruta pública. La URL que enlaza una página y la ruta
+que registra el router no pueden discrepar, ni siquiera si el prefijo se
+escribió sin su barra final.
 
 ### El choque `text`/`empty`
 
@@ -72,6 +86,13 @@ con `immutable`, una colisión cachearía los bytes equivocados para siempre.
 ¿Y stratus? No tiene serving de archivos: no hace falta. folio registra una
 ruta por asset hasheado, sin directorios, sin parsear paths y sin superficie
 de traversal.
+
+`writeSite` es dueño de lo que escribió: deja un `.folio-manifest` en
+`outDir` con los archivos de la última corrida y, en la siguiente, borra los
+que ya no produce (el asset hasheado cuyo contenido cambió, la página que se
+movió) y los directorios que quedaron vacíos. Un archivo que el writer nunca
+reclamó no se toca: podés tener lo tuyo al lado de lo generado. `BuildReport`
+trae `files`, `removed` y `bytes`.
 
 ## Inertia: el shell como Doc
 

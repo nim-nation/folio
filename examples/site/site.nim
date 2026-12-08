@@ -140,25 +140,29 @@ proc about*(v: About): Doc =
 
 # ------------------------------------------------------------------- data --
 
-proc siteLinks*(): seq[NavLink] =
-  ## Every route, once. Each page's data embeds it in its `Nav`;
-  ## `Sheet.path` in `site()` below is written separately because each
-  ## route carries a different view, not just a different path.
-  @[NavLink(path: "/", label: "Inicio"),
-    NavLink(path: "/precios", label: "Precios"),
-    NavLink(path: "/nosotros", label: "Nosotros")]
+# Every route, once: the nav and the `Site` read the same constants, so a
+# path is spelled in exactly one place. Only the view differs per route.
+const
+  pHome* = "/"
+  pPricing* = "/precios"
+  pAbout* = "/nosotros"
+
+proc routes*(): seq[NavLink] =
+  @[NavLink(path: pHome, label: "Inicio"),
+    NavLink(path: pPricing, label: "Precios"),
+    NavLink(path: pAbout, label: "Nosotros")]
 
 proc homeData*(css: string): Home =
   Home(chrome: Chrome(title: "Hojas que se sirven rápido",
                       description: "Landing pages compiladas, sin runtime.",
-                      css: css, year: 2026, nav: Nav(current: "home", links: siteLinks())),
+                      css: css, year: 2026, nav: Nav(current: "home", links: routes())),
        features: @[
          Feature(title: "Compilado", body: "El HTML se chequea contra el tipo."),
          Feature(title: "Estático", body: "writeSite escribe dist/ y listo.")])
 
 proc pricingData*(css: string): Pricing =
   Pricing(chrome: Chrome(title: "Precios", description: "Tres planes, sin letra chica.",
-                         css: css, year: 2026, nav: Nav(current: "precios", links: siteLinks())),
+                         css: css, year: 2026, nav: Nav(current: "precios", links: routes())),
           prices: @[
             Price(name: "Solo", amount: "$0", note: "Una landing", featured: false),
             Price(name: "Pro", amount: "$12", note: "Todo el sitio", featured: true)],
@@ -166,7 +170,7 @@ proc pricingData*(css: string): Pricing =
 
 proc aboutData*(css: string): About =
   About(chrome: Chrome(title: "Nosotros", description: "Gente y hojas.",
-                       css: css, year: 2026, nav: Nav(current: "nosotros", links: siteLinks())),
+                       css: css, year: 2026, nav: Nav(current: "nosotros", links: routes())),
         body: "Somos un estudio chico.")
 
 # ------------------------------------------------------------------- site --
@@ -179,9 +183,9 @@ proc site*(): Site =
     of Err(e): raiseAssert("assets: " & $e)
   let css = assets.url("site.css")
   result = newSite(
-    sheets = @[Sheet(path: "/", doc: home(homeData(css))),
-               Sheet(path: "/precios", doc: pricing(pricingData(css))),
-               Sheet(path: "/nosotros", doc: about(aboutData(css)))],
+    sheets = @[Sheet(path: pHome, doc: home(homeData(css))),
+               Sheet(path: pPricing, doc: pricing(pricingData(css))),
+               Sheet(path: pAbout, doc: about(aboutData(css)))],
     assets = assets,
     outDir = "dist")
 
@@ -191,8 +195,11 @@ when defined(folioStatic):
   import folio/build
   let report = writeSite(site())
   case report
-  of Ok(r): echo "wrote ", r.files.len, " files, ", r.bytes, " bytes"
-  of Err(e): echo "build: ", $e
+  of Ok(r):
+    echo "wrote ", r.files.len, " files, ", r.bytes, " bytes"
+    if r.removed.len > 0:
+      echo "pruned ", r.removed.len, " stale files"
+  of Err(e): quit("build: " & $e)   # non-zero: a failed build is not a run
 else:
   import std/logging
   import vessel

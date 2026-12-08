@@ -50,10 +50,10 @@ junto a cada página, como en el ejemplo.
 | `cls` `id` `data` `aria` | atributos de texto, escritos una vez |
 | `attr(name, value)` / `attr(name)` / `attrRaw` | genéricos: texto, bare, verbatim |
 | `withAttrs(d, attrs)` | atributos sobre un `Doc` ya construido |
-| `empty` / `isEmpty` / `&` | identidad de composición y "slot sin rellenar" |
+| `empty` / `isEmpty` / `hasContent` / `&` | identidad de composición, "slot sin rellenar", "¿rinde algo?" |
 | `render(d)` / `$d` | HTML en una pasada |
 | `Sheet{path, doc}` / `Site` / `newSite(sheets, assets, outDir)` | el manifiesto |
-| `writeSite(site)` | rutas → `index.html` bajo `outDir` + assets |
+| `writeSite(site)` | rutas → `index.html` bajo `outDir` + assets, podando lo de la corrida anterior |
 | `assetsOf(dir, names)` | lee, hashea (sha256[:8]) y conserva los bytes |
 | `siteRouter(site)` | grupo stratus: rutas + assets hasheados |
 | `x.respond(doc)` | `Doc` es `IntoResponse` (`folio/stratus`) |

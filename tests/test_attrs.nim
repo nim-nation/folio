@@ -37,6 +37,16 @@ eqStr(render(el("div", [data("current", "home")], text("x"))),
       "<div data-current=\"home\">x</div>", "data")
 eqStr(render(el("div", [aria("label", "x")], text("x"))),
       "<div aria-label=\"x\">x</div>", "aria")
+
+# the name of data-*/aria-* is markup: a computed name cannot become markup
+eqStr(render(el("div", [data("x onload=alert(1)", "v")], text("y"))),
+      "<div data-invalid=\"v\">y</div>", "data name is sanitized")
+eqStr(render(el("div", [aria("a\" onclick=\"b", "v")], text("y"))),
+      "<div aria-invalid=\"v\">y</div>", "aria name is sanitized")
+eqStr(render(el("div", [data("currentValue", "v")], text("y"))),
+      "<div data-currentvalue=\"v\">y</div>", "data name folded to lowercase")
+eqStr(render(el("div", [data("", "v")], text("y"))),
+      "<div data-invalid=\"v\">y</div>", "empty data name is invalid")
 eqStr(render(el("div", [id("main")], text("x"))),
       "<div id=\"main\">x</div>", "id")
 

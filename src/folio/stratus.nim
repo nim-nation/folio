@@ -109,9 +109,11 @@ proc siteRouter*(s: Site): Router =
   result = group("")
   let sheets = s.sheets
   for sh in sheets:
-    result = result.get(sh.path, sheetHandler(sh))
+    result = result.get(normalizeRoute(sh.path), sheetHandler(sh))
   if s.assets.count() > 0:
-    var assetGroup = group(s.assets.prefix)   # "/assets/" -> "/assets"
+    # `group` normalizes "/assets/" to "/assets" and the GET adds "/", so the
+    # registered path is exactly `assetUrl` — the path the pages link to.
+    var assetGroup = group(assetPrefix(s.assets.prefix))
     let items = s.assets.items
     for a in items:
       assetGroup = assetGroup.get("/" & a.target, assetHandler(a))

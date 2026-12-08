@@ -53,6 +53,10 @@ El constructor fija el contexto de escape. URL y CSS primero:
 
 Texto, escritos una vez: `cls` (uno o una lista: `cls("nav")`,
 `cls(["a", "b"])` ⇒ `class="a b"`), `id`, `data(name, v)`, `aria(name, v)`.
+En `data`/`aria` el nombre es **literal** (`"current"`): se sanitiza a
+`[a-z0-9_-]` —mayúsculas plegadas— y cualquier otra cosa cae a
+`data-invalid`/`aria-invalid`, porque el nombre del atributo es markup y no
+dato.
 El resto (`lang`, `charset`, `name`, `content`, `rel`, …) va con `attr(nombre,
 valor)`, que escapa como texto — correcto para esos atributos. `attr(nombre)`
 es bare (`disabled`). `attrRaw` emite verbatim. Ojo: `attr("href", v)` es un
@@ -72,7 +76,17 @@ proc marketing*(c: Chrome; hero: Doc = empty; body: Doc = empty): Doc =
     else: hero
 ```
 
-`isEmpty` es la pregunta "¿nadie rellenó este slot?". Extender un layout es
+`isEmpty` es la pregunta "¿nadie rellenó este slot?" (sólo `dkEmpty`).
+Cuando la pregunta es "¿esto rinde algo?" —un `doc(seqVacia)` o un
+`empty & empty` no rinden nada pero no son `empty`— usá `hasContent`:
+
+```nim
+  let main =
+    if hasContent(content): content
+    else: el("main", [cls("empty")], el("p", [], text("sin contenido")))
+```
+
+Extender un layout es
 una llamada con argumentos nombrados (`hero = ...`, `body = ...`, con `=`, no
 `:`). Cada página incrusta el valor que el layout necesita (en el ejemplo,
 `Chrome`) en su propio tipo.

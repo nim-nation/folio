@@ -12,7 +12,7 @@ que adivinar.
 | `style="…"` | `style(v)` | `escapeCss`: allowlist conservadora; `#` si hay duda |
 | `<script type="application/json">` | `jsonScript(v)` | `<` → `\u003c` |
 | `<script>` (JS) | *(convención, no error)* | los datos van en `data-*` o en JSON |
-| nombre de tag o de atributo | literal del autor | no interpolás datos ahí |
+| nombre de tag o de atributo | literal del autor | no interpolás datos ahí; `data`/`aria` sanitizan a `[a-z0-9_-]` y caen a `*-invalid` |
 
 Regla práctica: el nombre del atributo elige el constructor. `attr("href",
 v)` es un bug —escapa como texto y deja pasar `javascript:`— y

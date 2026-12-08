@@ -104,6 +104,31 @@ check(html.contains("<footer>fin</footer>"), "layout footer")
 let bare = render(base(Chrome(title: "Solo", description: "d")))
 check(bare.contains("no tiene contenido"), "slot default")
 
+# isEmpty is the sentinel; hasContent is the render question
+let noItems: seq[Doc] = @[]
+check(not isEmpty(doc(noItems)), "isEmpty is only dkEmpty")
+check(not hasContent(doc(noItems)), "empty fragment has no content")
+check(not hasContent(doc()), "doc() has no content")
+check(not hasContent(empty), "empty has no content")
+check(not hasContent(empty & empty), "a fragment of empties has no content")
+check(hasContent(text("")), "a node is content even when its text is empty")
+check(hasContent(doc(empty, text("x"))), "one non-empty kid is content")
+
+proc shellWithFallback(c: Chrome; content: Doc = empty): Doc =
+  let main =
+    if hasContent(content):
+      content
+    else:
+      el("main", [cls("empty")], el("p", [], text("sin contenido")))
+  el("div", [], main)
+
+check(render(shellWithFallback(Chrome(title: "T", description: "d"),
+                               content = doc(noItems))).contains("sin contenido"),
+      "hasContent falls back on an empty fragment")
+check(not render(shellWithFallback(Chrome(title: "T", description: "d"),
+                                   content = el("p", [], text("ok"))))
+        .contains("sin contenido"), "hasContent keeps filled content")
+
 # escaping reaches text
 let tricky = Landing(chrome: Chrome(title: "<x>", description: "d"),
                      features: @[])
