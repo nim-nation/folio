@@ -4,6 +4,8 @@
 ## A view is a plain typed proc: `proc home(v: Home): Doc`.
 import ./folio/doc
 import ./folio/attrs
+import ./folio/elements
 
 export doc
 export attrs
+export elements

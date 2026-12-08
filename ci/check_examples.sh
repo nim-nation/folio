@@ -14,8 +14,10 @@ rm -rf "$root/dist"
 
 "$nimony" c -d:folioStatic -p:src -p:"$loam" -o:"$root/nimcache/check-site-static" examples/site/site.nim
 "$nimony" c -p:src -p:"$loam" -o:"$root/nimcache/check-site-serve" examples/site/site.nim
+"$nimony" c -p:src -o:"$root/nimcache/check-tags" examples/tags/tags.nim
 # the static mode is also a run: dist/ is gitignored
 "$root/nimcache/check-site-static" >/dev/null
+"$root/nimcache/check-tags" | grep -q '<folio-card data-kind="demo">'
 test -f dist/index.html && test -f dist/precios/index.html && test -f dist/nosotros/index.html
 set -- dist/assets/site-*.css
 test -f "$1"
