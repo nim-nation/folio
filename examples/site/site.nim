@@ -16,6 +16,18 @@ import folio
 import folio/assets
 import folio/site
 
+import std/[envvars, strutils]
+
+# Env config from the process environment only (PORT; see .env.example).
+proc envPort(name: string, fallback: uint16): uint16 =
+  let v = getEnv(name)
+  if v.len == 0: return fallback
+  try:
+    result = parseInt(v).uint16
+  except ErrorCode:
+    echo "invalid ", name, ": ", v
+    quit(1)
+
 type
   NavLink* = object
     path*: string
@@ -206,10 +218,8 @@ else:
   from stratus/http import stratus
   import stratus/serve
   import folio/stratus
-  import loam/boot
 
-  let env = loadOrExit(@["examples/site/.env"])
-  let port = env.getPort("PORT", 8080'u16).valueOrExit()
+  let port = envPort("PORT", 8080'u16)
   let app = stratus(newGraph()).mount(siteRouter(site()))
 
   proc serve() {.passive, raises.} =

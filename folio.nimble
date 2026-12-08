@@ -12,3 +12,4 @@ srcDir        = "src"
 # and `folio/assets` are adapters that live in the same package, exactly
 # like pulse's. `ci/check_layering.sh` proves the core never reaches stratus.
 requires "nim >= 0.6.5"
+requires "https://github.com/nim-nation/stratus#v0.5.2"
