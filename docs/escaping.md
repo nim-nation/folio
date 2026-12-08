@@ -2,7 +2,9 @@
 
 Cada valor dinámico lleva su contexto en el constructor que lo creó. La
 decisión es del código de la vista, en compilación; en runtime no hay ramas
-que adivinar.
+que adivinar. Los helpers de `folio/elements` no cambian esta tabla: son `el`
+con el tag ya escrito, así que el contexto sigue eligiéndolo el constructor
+del valor, no el nombre del proc.
 
 | Dónde | Constructor | Qué hace |
 |---|---|---|
