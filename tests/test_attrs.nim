@@ -25,6 +25,8 @@ eqStr(render(el("div", [style("red; background:url(x)")], text("x"))),
       "<div style=\"#\">x</div>", "style injection")
 eqStr(render(el("div", [style("red")], text("x"))),
       "<div style=\"red\">x</div>", "style value")
+eqStr(render(el("div", [style("url(x)")], text("x"))),
+      "<div style=\"url(x)\">x</div>", "style allows url()")
 
 # text context, spelled once
 eqStr(render(el("div", [cls(["a", "b"])], text("x"))),
@@ -47,6 +49,8 @@ eqStr(render(el("div", [data("currentValue", "v")], text("y"))),
       "<div data-currentvalue=\"v\">y</div>", "data name folded to lowercase")
 eqStr(render(el("div", [data("", "v")], text("y"))),
       "<div data-invalid=\"v\">y</div>", "empty data name is invalid")
+eqStr(render(el("div", [data("user.id", "v")], text("y"))),
+      "<div data-invalid=\"v\">y</div>", "dot in data name is invalid")
 eqStr(render(el("div", [id("main")], text("x"))),
       "<div id=\"main\">x</div>", "id")
 

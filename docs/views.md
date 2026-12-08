@@ -60,8 +60,11 @@ dato.
 El resto (`lang`, `charset`, `name`, `content`, `rel`, …) va con `attr(nombre,
 valor)`, que escapa como texto — correcto para esos atributos. `attr(nombre)`
 es bare (`disabled`). `attrRaw` emite verbatim. Ojo: `attr("href", v)` es un
-bug (ver `docs/escaping.md`); `type` es keyword en Nimony, así que
+bug (ver [escaping.md](escaping.md)); `type` es keyword en Nimony, así que
 `attr("type", "module")`.
+
+La tabla completa de qué constructor va en cada contexto, con ejemplos de
+entrada y salida, está en [escaping.md](escaping.md).
 
 `withAttrs(d, attrs)` agrega atributos a un `Doc` ya construido.
 
