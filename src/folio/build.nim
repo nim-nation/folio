@@ -12,7 +12,7 @@
 import std/[syncio, result, strutils]
 import std/dirs, std/paths
 import ./doc
-import ./assets
+import stratus/assets
 import ./site
 
 type

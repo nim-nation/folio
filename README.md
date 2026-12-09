@@ -58,15 +58,19 @@ junto a cada página, como en el ejemplo.
 | `render(d)` / `$d` | HTML en una pasada |
 | `Sheet{path, doc}` / `Site` / `newSite(sheets, assets, outDir)` | el manifiesto |
 | `writeSite(site)` | rutas → `index.html` bajo `outDir` + assets, podando lo de la corrida anterior |
-| `assetsOf(dir, names)` | lee, hashea (sha256[:8]) y conserva los bytes |
-| `siteRouter(site)` | grupo stratus: rutas + assets hasheados |
-| `x.respond(doc)` | `Doc` es `IntoResponse` (`folio/stratus`) |
+| `assetsOf(dir, names)` | lee, hashea (sha256[:8]) y conserva los bytes (valor en `stratus/assets`) |
+| `siteRouter(site)` | grupo stratus: rutas + assets hasheados (serving en `stratus/http/assets`) |
+| `x.respond(doc)` | `Doc` es un `View` (`folio/stratus`) |
 | `shell(ctx)` / `inertiaRoot()` / `docRoot(f)` | el shell de Inertia como `Doc` |
 | `siteFaults(page)` | renderer de faults HTML (404 de sitio) |
 
 Nota de nombres: `stratus/http` exporta `text`/`empty` de Response y folio
 los de Doc; un módulo que importa ambos califica (`doc.text(...)`) o importa
 sólo lo que necesita. Ver [docs/adapters.md](docs/adapters.md).
+
+`assetsOf`/`Assets` no están en `folio`: importá `stratus/assets`
+explícitamente (folio no re-exporta la API de stratus). `import folio` sigue
+siendo std-only y no arrastra el kernel HTTP.
 
 `import folio` también trae los ~115 helpers de tags (`p`, `a`, `link`, …)
 a la resolución de sobrecargas. Como es por firma, una `let` local con ese

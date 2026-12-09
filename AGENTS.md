@@ -1,10 +1,13 @@
 # folio — agent notes
 
-- **El core es una hoja.** `import folio` y `folio/site` no pueden alcanzar
-  `stratus`, `vessel`, `jot` ni `folio/stratus`. `ci/check_layering.sh` lo
-  prueba con depfiles (dos probes: el core y el manifiesto). Los adapters
-  viven en `src/folio/stratus.nim`, `src/folio/build.nim`,
-  `src/folio/assets.nim`. `folio/elements` es core: sólo envuelve `el`.
+- **El core es una hoja.** `import folio` no puede alcanzar `stratus`,
+  `vessel`, `jot` ni `folio/stratus`. `folio/site` (el manifiesto) puede
+  alcanzar exactamente `stratus/assets`: el valor de archivos declarados,
+  std only, probado por `stratus/ci/check_kernel_independence.sh`. El kernel
+  HTTP sigue prohibido. `ci/check_layering.sh` lo prueba con depfiles (dos
+  probes: el core y el manifiesto). Los adapters viven en
+  `src/folio/stratus.nim` y `src/folio/build.nim`. `folio/elements` es
+  core: sólo envuelve `el`.
 - **No hay plugin ni parser.** Una vista es `proc name(v: T): Doc`.
   `src/deps/` y `src/folio/parse.nim` no existen; si alguien los reinstaura,
   es una decisión de arquitectura, no un refactor.
@@ -43,10 +46,14 @@
   `writeSite` devuelve `BuildError("duplicate output path")` si dos sheets
   (o dos assets) caen en el mismo archivo — lo que el server ya rechaza en
   `seal()`.
-- **Assets en runtime.** `assetsOf` lee y hashea al arrancar; `Asset.content`
-  es la única fuente de bytes (se sirve y se escribe). No hay invalidación
-  de compilación que mantener para assets: editar el CSS se ve en la próxima
-  corrida.
+- **Assets en runtime.** El valor y el loader viven en `stratus/assets`
+  (dueño único: no hay `folio/assets`); `assetsOf` usa los defaults de
+  folio (`nmHashed`, `/assets/`). Lee y hashea al arrancar; `Asset.content` es la
+  única fuente de bytes (se sirve y se escribe). El serving es de
+  `stratus/http/assets`: una GET por archivo, cache por naming, ETag/304 y
+  HEAD; el grupo de assets monta su propio `problemJson`. Editar el CSS se ve
+  en la próxima corrida. Un nombre route-safe (`[A-Za-z0-9._-]`, sin `..`):
+  `assetsOf` falla con otro nombre, porque no hay URL-encoding.
 - **`writeSite` poda lo suyo.** Deja `.folio-manifest` en `outDir` y en la
   corrida siguiente borra los archivos que ya no produce y los directorios
   que quedaron vacíos (`tryRemoveFinalDir`, nunca recursivo). Un archivo que

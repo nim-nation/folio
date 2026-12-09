@@ -1,25 +1,30 @@
 ## folio/stratus — the only module that knows HTTP.
 ##
-## A Doc is `IntoResponse`, so the terminal is the one the stack already has:
+## A Doc is a View, so the terminal is the one the stack already has:
 ## `x.respond(doc)`. There is no second verb and no adapter in the handler.
 ## `siteRouter` mounts a whole `Site` (sheets + content-hashed assets) as one
-## group; stratus has no static serving, so folio registers one route per
-## hashed asset and serves the exact bytes that were hashed.
+## group; the serving of the assets is stratus's (`staticRouter`), so folio
+## keeps the naming and stratus owns Content-Type, cache and ETag.
 
-import std/strutils
 import stratus/http
 import ./doc
 import ./attrs
 import ./site
-import ./assets
+
+export assetHandler
+export contentTypeOf
+
+proc view*(d: Doc): View =
+  ## The page as a value. `server` and the Inertia shell share the same
+  ## terminal: `x.respond(view)`.
+  result = document(render(d))
 
 proc htmlResponse*(d: Doc; status = 200): Response =
   ## A UTF-8 HTML body. The Doc has already escaped every value it carries.
-  result = text(render(d), status)
-  result.setHeader("Content-Type", "text/html; charset=utf-8")
+  result = document(render(d), status).intoResponse()
 
 proc intoResponse*(d: Doc): Response =
-  result = htmlResponse(d)
+  result = d.view().intoResponse()
 
 proc sheetHandler*(sheet: Sheet): Handler =
   ## A factory, not a loop closure: the parameter is a fresh location per
@@ -48,62 +53,21 @@ proc siteFaults*(page: Doc = doc.empty): FaultRenderer =
   ## `application/problem+json`. Pass your own page to own the look. Mount it
   ## with `.render(siteFaults())`; mounting sets `rendererSet`, which stops
   ## the Inertia fault bridge from overwriting it.
-  result = renderer(proc (x: Exchange; f: Fault): Response {.closure.} =
+  result = viewFaults(proc (x: Exchange; f: Fault): View {.closure.} =
     let d = if page.isEmpty: defaultFaultPage(f) else: page
-    result = htmlResponse(d, statusOf(f)))
+    result = document(render(d), statusOf(f)))
 
 # ------------------------------------------------------------------- assets --
 
-func contentTypeOf*(name: string): string =
-  ## By extension, lowercased. Unknown is octet-stream — never text/html.
-  result = "application/octet-stream"
-  var dot = -1
-  for i, c in name:
-    if c == '.': dot = i
-  if dot < 0: return
-  let ext = toLowerAscii(name[dot + 1 .. ^1])
-  case ext
-  of "css": result = "text/css; charset=utf-8"
-  of "js", "mjs": result = "text/javascript; charset=utf-8"
-  of "json", "map": result = "application/json; charset=utf-8"
-  of "svg": result = "image/svg+xml"
-  of "png": result = "image/png"
-  of "jpg", "jpeg": result = "image/jpeg"
-  of "gif": result = "image/gif"
-  of "webp": result = "image/webp"
-  of "avif": result = "image/avif"
-  of "ico": result = "image/x-icon"
-  of "woff": result = "font/woff"
-  of "woff2": result = "font/woff2"
-  of "ttf": result = "font/ttf"
-  of "otf": result = "font/otf"
-  of "txt": result = "text/plain; charset=utf-8"
-  of "html": result = "text/html; charset=utf-8"
-  of "xml": result = "application/xml; charset=utf-8"
-  of "wasm": result = "application/wasm"
-  of "pdf": result = "application/pdf"
-  of "mp4": result = "video/mp4"
-  of "webm": result = "video/webm"
-  else: discard
-
 proc assetResponse*(a: Asset): Response =
-  ## The hashed bytes, with immutable caching: safe because the file name
-  ## carries the content hash, so a changed byte changes the URL.
-  result = Response(status: 200, headers: newSeq[Header](), body: bkBytes,
-                    data: a.content)
-  result.setHeader("Content-Type", contentTypeOf(a.target))
-  result.setHeader("Cache-Control", "public, max-age=31536000, immutable")
-  result.setHeader("X-Content-Type-Options", "nosniff")
-
-proc assetHandler*(a: Asset): Handler =
-  ## A factory like sheetHandler: each route owns its Asset.
-  result = proc (x: Exchange) {.passive, closure.} =
-    x.respond(assetResponse(a))
+  ## The bytes that were hashed, with the policy the asset carries.
+  ## `assetsOf` names with the content hash, so its assets are `immutable`.
+  result = assetBody(a)
 
 proc siteRouter*(s: Site): Router =
-  ## The whole site as one group: one GET per sheet, and one GET per
-  ## content-hashed asset under `s.assets.prefix`. For an HTML 404 page on
-  ## a root-mounted site, render `siteFaults()` on the App: a root group's
+  ## The whole site as one group: one GET per sheet, and the declared assets
+  ## under their prefix through stratus's static router. For an HTML 404 page
+  ## on a root-mounted site, render `siteFaults()` on the App: a root group's
   ## own fallback ties with the App's and loses (docs/adapters.md). Never
   ## `mount("/", ...)` a site: mount the group.
   result = group("")
@@ -111,13 +75,7 @@ proc siteRouter*(s: Site): Router =
   for sh in sheets:
     result = result.get(normalizeRoute(sh.path), sheetHandler(sh))
   if s.assets.count() > 0:
-    # `group` normalizes "/assets/" to "/assets" and the GET adds "/", so the
-    # registered path is exactly `assetUrl` — the path the pages link to.
-    var assetGroup = group(assetPrefix(s.assets.prefix))
-    let items = s.assets.items
-    for a in items:
-      assetGroup = assetGroup.get("/" & a.target, assetHandler(a))
-    result = result.mount(assetGroup)
+    result = result.mount(staticRouter(s.assets))
 
 # --------------------------------------------------------------- inertia shell --
 
@@ -133,6 +91,9 @@ proc shell*(ctx: RootContext; head: Doc = doc.empty): Doc =
   if ctx.nonce.len > 0:
     pageAttrs.add attr("nonce", ctx.nonce)
     entryAttrs.add attr("nonce", ctx.nonce)
+  var links: seq[Doc] = @[]
+  for style in ctx.styles:
+    links.add el("link", [attr("rel", "stylesheet"), href(style)])
   result = doc(
     raw("<!doctype html>"),
     el("html", [attr("lang", "en")],
@@ -141,6 +102,7 @@ proc shell*(ctx: RootContext; head: Doc = doc.empty): Doc =
           el("meta", [attr("name", "viewport"),
                       attr("content", "width=device-width, initial-scale=1")]),
           el("title", [], doc.text(ctx.title)),
+          doc(links),
           head),
        el("body", [],
           el("script", pageAttrs, jsonScript(ctx.pageJson)),

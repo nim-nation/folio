@@ -23,16 +23,18 @@ programa ni siquiera importa stratus ni loam: compila sin
 
 ## Servir
 
-`Doc` implementa `IntoResponse` en `folio/stratus`, así que `respond` es el
-terminal de siempre — así responde cada hoja del sitio:
+`folio/stratus` convierte un `Doc` en un `View` y `IntoResponse` lo
+mantiene, así que `respond` es el terminal de siempre — el mismo que usa
+Inertia:
 
 ```nim
-x.respond(sheet.doc)
+x.respond(sheet.doc)        # equivale a x.respond(view(sheet.doc))
 ```
 
-`siteRouter(site)` devuelve un grupo: un GET por hoja y, si hay assets, un
-subgrupo con el prefijo por defecto (`/assets/` normaliza a `/assets`) y un
-GET por asset hasheado. Se monta con `mount(sub)`; nunca `mount("/", …)`.
+`siteRouter(site)` devuelve un grupo: un GET por hoja y, si hay assets, el
+router de assets de stratus (`staticRouter`) con el prefijo por defecto
+(`/assets/` normaliza a `/assets`). Se monta con `mount(sub)`; nunca
+`mount("/", …)`.
 
 Las rutas duplicadas no son un problema silencioso: `seal()` las reporta
 como error de arranque, y `writeSite` devuelve `BuildError` con
@@ -64,8 +66,11 @@ exporta `text(...)` y `empty` (Doc). Un módulo que importa ambos deja
 
 ## Assets
 
-`assetsOf` lee cada archivo una vez, lo hashea (sha256, primeros 8 hex) y
-guarda los bytes en `Asset.content`. Esos bytes son los únicos que existen:
+El valor vive en `stratus/assets` (solo std; folio no tiene un módulo de
+assets propio): un solo loader y un solo hash para folio y para los bundles
+de Inertia. `assetsOf` (con los defaults de folio: `nmHashed`, `/assets/`)
+lee cada archivo una vez, lo hashea (sha256, primeros 8 hex) y guarda los
+bytes en `Asset.content`. Esos bytes son los únicos que existen:
 `writeSite` los escribe y `siteRouter` los sirve, así que hash, disco y HTTP
 no pueden discrepar; y editar el CSS no requiere recompilar (se relee al
 arrancar, la URL cambia sola).
@@ -76,16 +81,25 @@ El servidor responde en memoria (sin abrir el archivo por request) con:
   fuentes, wasm…; desconocido ⇒ `application/octet-stream`, nunca HTML.
 - `Cache-Control: public, max-age=31536000, immutable` — seguro porque el
   nombre lleva el hash: si cambia un byte, cambia la URL.
+- `ETag: W/"<sha256>"` y `304` ante `If-None-Match` (también en un asset
+  immutable: el cliente puede revalidar un reload forzado).
+- `HEAD` responde como la GET (sin body, que lo suprime el runtime).
 - `X-Content-Type-Options: nosniff`.
+
+Un nombre de asset es relativo y route-safe (`[A-Za-z0-9._-]`, sin
+segmentos vacíos ni `..`): `assetsOf` devuelve `Err` con un nombre
+inválido (`logo (1).png`, `icon@2x.svg`), porque no hay URL-encoding en el
+router. Los dotfiles (`.DS_Store`) tampoco se sirven.
 
 Techo conocido: 8 hex chars = 32 bits de hash. Con un puñado de assets la
 probabilidad de colisión es despreciable; si algún día un sitio declara
 miles, se ensancha el corte del digest en `assetsOf` (es el único lugar) —
 con `immutable`, una colisión cachearía los bytes equivocados para siempre.
 
-¿Y stratus? No tiene serving de archivos: no hace falta. folio registra una
-ruta por asset hasheado, sin directorios, sin parsear paths y sin superficie
-de traversal.
+El serving es de stratus (`stratus/http/assets`): una GET por archivo, sin
+directorios ni parseo de paths, así que no hay superficie de traversal. El
+grupo de assets monta su propio `problemJson`, así que un asset faltante es
+un 404 de protocolo y no una página HTML. `writeSite` sigue siendo de folio.
 
 `writeSite` es dueño de lo que escribió: deja un `.folio-manifest` en
 `outDir` con los archivos de la última corrida y, en la siguiente, borra los
@@ -130,9 +144,10 @@ mismo que el shell por defecto de stratus):
 
 ## Faults HTML
 
-`siteFaults()` es un `FaultRenderer` que responde HTML: el título siempre, el
-detalle sólo si el status es < 500; el trace de un fault `Internal` nunca
-llega al cliente. `siteFaults(page)` usa tu página en vez de la default
+`siteFaults()` es un `FaultRenderer` construido con `viewFaults` (el mismo
+seam que usa la página `Error` de Inertia): el título siempre, el detalle
+sólo si el status es < 500; el trace de un fault `Internal` nunca llega al
+cliente. `siteFaults(page)` usa tu página en vez de la default
 (`defaultFaultPage`).
 
 Dónde montarlo importa: `fallbackIndex` de stratus elige el prefijo más largo

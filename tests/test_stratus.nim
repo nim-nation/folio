@@ -5,7 +5,7 @@ import vessel
 import stratus/http
 import folio
 import folio/doc
-import folio/assets
+import stratus/assets
 import folio/site
 import folio/stratus
 import ./harness
@@ -50,7 +50,8 @@ eqStr(x1.pending.data, "<p>hi</p>", "respond body")
 let siteAssets = Assets(
   items: @[Asset(name: "site.css", source: "tests/assets/site.css",
                  target: "site-0123abcd.css",
-                 content: "body { color: red; }")],
+                 digest: "0123abcd0123abcd0123abcd0123abcd0123abcd0123abcd0123abcd0123abcd",
+                 content: "body { color: red; }", cache: cpImmutable)],
   prefix: "/assets/")
 let manifest = newSite(@[
   Sheet(path: "/", doc: el("h1", [], doc.text("Inicio"))),

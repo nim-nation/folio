@@ -13,7 +13,7 @@
 
 import std/[syncio, result, assertions]
 import folio
-import folio/assets
+import stratus/assets
 import folio/site
 
 import std/[envvars, strutils]

@@ -3,7 +3,7 @@
 ## One value, two consumers: `writeSite` writes it, `siteRouter` mounts it.
 ## Nothing in it is a literal written twice.
 import ./doc
-import ./assets
+import stratus/assets
 
 type
   Sheet* = object

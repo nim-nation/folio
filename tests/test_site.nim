@@ -2,7 +2,7 @@ import std/[syncio, result, strutils]
 import std/dirs, std/paths
 import folio
 import folio/build
-import folio/assets
+import stratus/assets
 import folio/site
 import ./harness
 
