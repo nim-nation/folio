@@ -11,9 +11,6 @@ import ./doc
 import ./attrs
 import ./site
 
-export assetHandler
-export contentTypeOf
-
 proc view*(d: Doc): View =
   ## The page as a value. `server` and the Inertia shell share the same
   ## terminal: `x.respond(view)`.

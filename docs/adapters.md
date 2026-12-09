@@ -139,6 +139,7 @@ mismo que el shell por defecto de stratus):
 | `title` | `text(title)` | texto |
 | `pageJson` | `jsonScript(pageJson)` | ya viene script-safe; re-aplicarlo es idempotente. Nunca `text()`: escaparía el JSON |
 | `nonce` | `attr("nonce", nonce)` en los dos `script`, sólo si no está vacío | igual que el default |
+| `styles` | `for s in ctx.styles: el("link", [attr("rel", "stylesheet"), href(s)])` | el CSS que sirve el adapter; un shell propio que no lo linkee pierde el build |
 | `url` | sin uso por defecto | un canonical va con `docRoot` y `href(ctx.url)` |
 | `head` (parámetro) | un `Doc` más en el `<head>` | `empty` no rinde nada |
 

@@ -60,7 +60,7 @@ junto a cada página, como en el ejemplo.
 | `writeSite(site)` | rutas → `index.html` bajo `outDir` + assets, podando lo de la corrida anterior |
 | `assetsOf(dir, names)` | lee, hashea (sha256[:8]) y conserva los bytes (valor en `stratus/assets`) |
 | `siteRouter(site)` | grupo stratus: rutas + assets hasheados (serving en `stratus/http/assets`) |
-| `x.respond(doc)` | `Doc` es un `View` (`folio/stratus`) |
+| `x.respond(doc)` | `Doc` se convierte en `View` (`view(d)`, en `folio/stratus`) |
 | `shell(ctx)` / `inertiaRoot()` / `docRoot(f)` | el shell de Inertia como `Doc` |
 | `siteFaults(page)` | renderer de faults HTML (404 de sitio) |
 
@@ -97,12 +97,14 @@ hijos `text()` ya no es error de compilación: es convención (datos en
 
 ## Estado
 
-v0.3: `Doc` + DSL `el`/`doc` + helpers de tags HTML, vocabulario de atributos,
-`Site` único, writer estático, adapter stratus completo (rutas, assets con
-cache inmutable, shell Inertia, faults HTML), ejemplo de un archivo dos modos
-en [examples/site](examples/site) y ejemplo de sólo tags en
-[examples/tags](examples/tags). Tests: `./run-tests.sh`;
-todo el gate: `./ci/check.sh`.
+v0.4: `Doc` + DSL `el`/`doc` + helpers de tags HTML, vocabulario de
+atributos, `Site` único, writer estático, adapter stratus completo (rutas,
+serving delegado en `stratus/http/assets`, shell Inertia, faults HTML) y
+`Doc` convertido a `View` (`view(d)`). Los assets son de `stratus/assets`:
+folio no tiene módulo propio. Ejemplo de un archivo dos modos en
+[examples/site](examples/site) y ejemplo de sólo tags en
+[examples/tags](examples/tags). Tests: `./run-tests.sh`; todo el gate:
+`./ci/check.sh`.
 
 ## Documentación
 
