@@ -6,6 +6,7 @@ author        = "nim-nation"
 description   = "Typed Nim views for Nimony: a page is a Doc value, escaping by constructor, Site for static writer and stratus router"
 license       = "MIT"
 srcDir        = "src"
+compiler      = "nimony"
 
 # The core is a leaf: std only. `folio/site` is a value module (it may
 # reach exactly `stratus/assets`, never the HTTP kernel); `folio/stratus`
@@ -14,3 +15,6 @@ srcDir        = "src"
 # layer and that `folio/site` reaches exactly `stratus/assets`.
 requires "nim >= 0.6.5"
 requires "https://github.com/nim-nation/stratus#v0.6.0"
+
+task check, "static checks", "sh ci/check.sh"
+task test, "test suite", "sh run-tests.sh"

@@ -74,7 +74,10 @@
 - **Tests.** `./run-tests.sh`; un archivo por área (`test_escape`,
   `test_attrs`, `test_views`, `test_site`, `test_stratus`). Los snippets de
   los docs tienen que estar en `examples/site/site.nim` o en un test.
-- **Ejemplo.** `pnak fetch` una vez (deps en `deps/` vía `nimony.paths`),
-  después `nimony c -r -d:folioStatic examples/site/site.nim` escribe
+- **Ejemplo.** El manifiesto fuente es `folio.nimk` (`folio.nimble` se
+  genera y está gitignored). Con `nimk`: `nimk install` (o
+  `sh ci/bootstrap-nimble.sh && pnak fetch --parallel:auto`) una vez para
+  llenar `deps/` (vía `nimony.paths`), después
+  `nimony c -r -d:folioStatic examples/site/site.nim` escribe
   `dist/`; sin `-d:folioStatic` sirve. Nada de paths de hermanos ni `loam`.
   `dist/` es el golden.
